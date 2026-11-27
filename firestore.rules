@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{d}/documents {
+    function isAdmin() { return request.auth != null && request.auth.token.admin == true; }
+    function own(u) { return request.auth != null && request.auth.uid == u; }
+    match /olympiads/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /regions/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /announcements/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /examinationCenters/{id} {
+      allow read: if true;
+      allow create: if isAdmin() && request.resource.data.booked == 0;
+      allow update: if isAdmin() && request.resource.data.booked == resource.data.booked;
+      allow delete: if isAdmin() && resource.data.booked == 0;
+    }
+    match /users/{u} {
+      allow read: if own(u) || isAdmin();
+      allow create, update: if own(u) && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['firstName','lastName','email','phone','school','grade','region','city'])
+        && request.resource.data.keys().hasAll(['firstName','lastName','email','phone','school','grade','region','city'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.firstName is string && request.resource.data.firstName.size() <= 60
+        && request.resource.data.lastName is string && request.resource.data.lastName.size() <= 60
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20
+        && request.resource.data.school is string && request.resource.data.school.size() <= 120
+        && request.resource.data.grade is string && request.resource.data.grade.size() <= 10
+        && request.resource.data.region is string && request.resource.data.city is string && request.resource.data.city.size() <= 60;
+    }
+    match /applications/{u} { allow read: if own(u) || isAdmin(); allow write: if false; }
+    match /emailLogs/{id} { allow read: if isAdmin(); allow write: if false; }
+  }
+}
