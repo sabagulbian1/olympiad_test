@@ -1,0 +1,26 @@
+<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>აკადემიური ოლიმპიადა</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
+<body><nav id="nav"></nav><main>
+<div class="card"><h1 id="t">იტვირთება...</h1><p id="d"></p><p id="dates"></p><a class="btn" href="dashboard.html" id="reg">რეგისტრაცია ოლიმპიადაზე</a></div>
+<div class="card"><h2>ოლიმპიადის წესები და მოთხოვნები</h2><pre id="rules"></pre></div>
+<div class="card"><h2>რეგიონები და ცენტრები</h2><div id="centers"></div></div>
+<div class="card"><h2>განცხადებები</h2><div id="ann">არ არის</div></div>
+<div class="card"><h2>ხშირად დასმული კითხვები</h2><p><b>როგორ დავრეგისტრირდე?</b><br>შექმენით ანგარიში, დაადასტურეთ ელფოსტა, შეავსეთ პროფილი და აირჩიეთ საგამოცდო ცენტრი.</p><p><b>შემიძლია ორჯერ რეგისტრაცია?</b><br>არა, თითო მონაწილე მხოლოდ ერთ განაცხადს აგზავნის.</p></div>
+<div class="card" id="contact"><h2>კონტაქტი</h2><p>ტელეფონი და ელფოსტა: ჩაწერეთ index.html-ში</p></div>
+</main><script type="module">
+import {db,nav,esc,fmt} from "./js/app.js";
+import {doc,getDoc,collection,getDocs,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {$} from "./js/app.js";
+nav();
+try{
+const o=(await getDoc(doc(db,"olympiads","current"))).data();
+if(!o){$("#t").textContent="ოლიმპიადის ინფორმაცია ჯერ არ არის დამატებული"}else{
+$("#t").textContent=o.title||"";$("#d").textContent=o.description||"";$("#rules").textContent=(o.eligibility?o.eligibility+"\n\n":"")+(o.rules||"");
+$("#dates").innerHTML=`რეგისტრაციის ბოლო ვადა: <b>${o.regDeadline?o.regDeadline.toDate().toLocaleDateString("ka-GE"):"-"}</b> · ოლიმპიადის თარიღი: <b>${o.examDate?o.examDate.toDate().toLocaleDateString("ka-GE"):"-"}</b> · რეგისტრაცია: <b>${o.regOpen?"ღიაა":"დახურულია"}</b>`;}
+const rs=(await getDocs(collection(db,"regions"))).docs.map(d=>({id:d.id,...d.data()}));
+const cs=(await getDocs(collection(db,"examinationCenters"))).docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active);
+$("#centers").innerHTML=rs.map(r=>`<h3>${esc(r.name)}</h3><ul>${cs.filter(c=>c.regionId==r.id).map(c=>`<li>${esc(c.name)}, ${esc(c.address)} — ${fmt(c.examAt)}</li>`).join("")}</ul>`).join("")||"არ არის";
+const an=(await getDocs(query(collection(db,"announcements"),orderBy("createdAt","desc"),limit(3)))).docs;
+if(an.length)$("#ann").innerHTML=an.map(a=>`<p>${esc(a.data().text)}</p>`).join("");
+}catch(e){$("#t").textContent="მონაცემების ჩატვირთვა ვერ მოხერხდა"}
+</script></body></html>

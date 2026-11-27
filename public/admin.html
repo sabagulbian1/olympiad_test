@@ -1,0 +1,21 @@
+<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ადმინისტრატორი</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
+<body><nav id="nav"></nav><main id="app" hidden><p id="msg" role="alert"></p>
+<h1>ადმინისტრატორის პანელი</h1><div class="grid" id="stats"></div>
+<div class="card"><h2>ცენტრების დატვირთვა</h2><div id="bars"></div></div>
+<div class="card"><h2>მონაწილეები</h2><div class="row"><input id="q" placeholder="ძიება: სახელი, გვარი, ელფოსტა"><select id="fr"></select><select id="fc"></select><select id="fs"></select>
+<select id="sort"><option value="date">ახალი პირველი</option><option value="lastName">გვარით</option><option value="school">სკოლით</option></select></div>
+<button id="csv">CSV ექსპორტი</button><div class="tw"><table id="tb"></table></div></div>
+<div class="card"><h2>ოლიმპიადა</h2><form id="olf"><label>სათაური</label><input name="ttl" required maxlength="200"><label>აღწერა</label><textarea name="description" rows="3"></textarea>
+<label>მონაწილეობის პირობები</label><textarea name="eligibility" rows="2"></textarea><label>წესები</label><textarea name="rules" rows="4"></textarea>
+<div class="row"><div><label>რეგისტრაციის ბოლო დღე</label><input type="date" name="regDeadline"></div><div><label>ოლიმპიადის თარიღი</label><input type="date" name="examDate"></div></div>
+<label><input type="checkbox" name="regOpen"> რეგისტრაცია ღიაა</label><button>შენახვა</button></form>
+<h3>განცხადება</h3><form id="anf"><textarea name="text" rows="2" required maxlength="1000"></textarea><button>გამოქვეყნება</button></form></div>
+<div class="card"><h2>რეგიონები და ცენტრები</h2><form id="rf" class="row"><input name="name" placeholder="რეგიონის სახელი" required><button>რეგიონის დამატება</button></form><div id="rl"></div>
+<h3>ახალი ცენტრი</h3><form id="cf" class="row"><select name="regionId" required id="cr"></select><input name="name" placeholder="სახელი" required><input name="address" placeholder="მისამართი" required>
+<input name="capacity" type="number" min="1" placeholder="ტევადობა" required><input name="examAt" type="datetime-local" required><button>დამატება</button></form><div class="tw"><table id="cl"></table></div></div>
+<div class="card"><h2>ელფოსტის გაგზავნა</h2><p>ცვლადები: {{name}}, {{examDate}}, {{center}}</p><div class="row"><select id="au"><option value="all">ყველა</option><option value="region">რეგიონი</option><option value="center">ცენტრი</option></select><select id="tg" hidden></select></div>
+<label>თემა</label><input id="sj" maxlength="200"><label>ტექსტი</label><textarea id="bd" rows="5" maxlength="5000"></textarea><button class="sec" id="pvb">გადახედვა</button> <button id="snd">გაგზავნა</button><pre id="pv"></pre>
+<h3>ისტორია</h3><div class="tw"><table id="lg"></table></div></div></main>
+<dialog id="dlg"><pre id="dt"></pre><button onclick="dlg.close()">დახურვა</button></dialog>
+<script type="module" src="js/admin.js"></script></body></html>

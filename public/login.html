@@ -1,0 +1,16 @@
+<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>შესვლა</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
+<body><nav id="nav"></nav><main style="max-width:460px"><div class="card"><h1>შესვლა / რეგისტრაცია</h1>
+<label for="e">ელფოსტა</label><input id="e" type="email" autocomplete="email"><label for="p">პაროლი (მინ. 8 სიმბოლო)</label><input id="p" type="password" autocomplete="current-password">
+<button id="in">შესვლა</button> <button id="up" class="sec">რეგისტრაცია</button> <button id="rs" class="sec">პაროლის აღდგენა</button><p id="msg" role="alert"></p></div></main>
+<script type="module">
+import {auth,nav,$,msg} from "./js/app.js";
+import {signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+nav();
+const v=()=>{const e=$("#e").value.trim(),p=$("#p").value;if(!/^\S+@\S+\.\S+$/.test(e)){msg("შეიყვანეთ სწორი ელფოსტა");return null}return[e,p]};
+const go=()=>location.href="dashboard.html";
+const er=e=>msg({"auth/invalid-credential":"არასწორი ელფოსტა ან პაროლი","auth/email-already-in-use":"ეს ელფოსტა უკვე რეგისტრირებულია","auth/weak-password":"პაროლი სუსტია"}[e.code]||"შეცდომა: "+e.code);
+$("#in").onclick=async()=>{const x=v();if(x)try{await signInWithEmailAndPassword(auth,...x);go()}catch(e){er(e)}};
+$("#up").onclick=async()=>{const x=v();if(!x)return;if(x[1].length<8)return msg("პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს");try{const c=await createUserWithEmailAndPassword(auth,...x);await sendEmailVerification(c.user);go()}catch(e){er(e)}};
+$("#rs").onclick=async()=>{const e=$("#e").value.trim();if(!e)return msg("შეიყვანეთ ელფოსტა");try{await sendPasswordResetEmail(auth,e)}catch{}msg("თუ ანგარიში არსებობს, წერილი გაიგზავნა",1)};
+</script></body></html>

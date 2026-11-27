@@ -1,0 +1,43 @@
+<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>პირადი კაბინეტი</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
+<body><nav id="nav"></nav><main><p id="msg" role="alert"></p>
+<div class="card" id="vf" hidden><h2>დაადასტურეთ ელფოსტა</h2><p>გამოგზავნილი ბმულით დაადასტურეთ ელფოსტა, შემდეგ განაახლეთ გვერდი.</p><button id="rv">წერილის ხელახლა გაგზავნა</button> <button class="sec" onclick="location.reload()">განახლება</button></div>
+<div id="ok" hidden>
+<div class="card"><h2>პროფილი</h2><form id="pf"><div class="row">
+<div><label>სახელი</label><input name="firstName" required maxlength="60"></div><div><label>გვარი</label><input name="lastName" required maxlength="60"></div>
+<div><label>ტელეფონი</label><input name="phone" required pattern="[0-9+ ]{9,20}" maxlength="20"></div><div><label>სკოლა</label><input name="school" required maxlength="120"></div>
+<div><label>კლასი</label><input name="grade" required maxlength="10"></div><div><label>რეგიონი</label><input name="region" required maxlength="60"></div><div><label>ქალაქი</label><input name="city" required maxlength="60"></div></div>
+<button>პროფილის შენახვა</button></form></div>
+<div class="card"><h2>ოლიმპიადაზე რეგისტრაცია</h2><div id="app"></div></div>
+<div class="card"><h2>განცხადებები</h2><div id="ann">არ არის</div></div></div></main>
+<script type="module">
+import {auth,db,call,nav,$,esc,fmt,msg,onAuthStateChanged} from "./js/app.js";
+import {sendEmailVerification,reload} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {doc,getDoc,setDoc,collection,getDocs,query,where,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+nav();
+onAuthStateChanged(auth,async u=>{
+ if(!u)return location.href="login.html";
+ await reload(u);
+ if(!u.emailVerified){$("#vf").hidden=false;$("#rv").onclick=()=>sendEmailVerification(u).then(()=>msg("გაიგზავნა",1));return}
+ await u.getIdToken(true);$("#ok").hidden=false;
+ const f=$("#pf"),pr=await getDoc(doc(db,"users",u.uid));
+ if(pr.exists())for(const[k,v]of Object.entries(pr.data()))if(f.elements[k])f.elements[k].value=v;
+ f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));for(const k in d)d[k]=d[k].trim();d.email=u.email;
+  try{await setDoc(doc(db,"users",u.uid),d);msg("პროფილი შენახულია",1)}catch{msg("შენახვა ვერ მოხერხდა")}};
+ const an=(await getDocs(query(collection(db,"announcements"),orderBy("createdAt","desc"),limit(3)))).docs;
+ if(an.length)$("#ann").innerHTML=an.map(a=>`<p>${esc(a.data().text)}</p>`).join("");
+ const ap=await getDoc(doc(db,"applications",u.uid));
+ if(ap.exists())return show(ap.data());
+ const rs=(await getDocs(collection(db,"regions"))).docs.map(d=>({id:d.id,...d.data()}));
+ $("#app").innerHTML=`<label>რეგიონი</label><select id="r"><option value="">აირჩიეთ</option>${rs.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><label>საგამოცდო ცენტრი</label><select id="c" disabled></select><button id="go" disabled>რეგისტრაცია</button>`;
+ let cs=[];
+ $("#r").onchange=async()=>{const c=$("#c");$("#go").disabled=true;if(!$("#r").value){c.disabled=true;return}
+  cs=(await getDocs(query(collection(db,"examinationCenters"),where("regionId","==",$("#r").value),where("active","==",true)))).docs.map(d=>({id:d.id,...d.data()}));
+  c.innerHTML='<option value="">აირჩიეთ</option>'+cs.map(x=>{const free=x.capacity-x.booked;return `<option value="${x.id}" ${free<=0?"disabled":""}>${esc(x.name)} — ${fmt(x.examAt)} (${free>0?"თავისუფალია: "+free:"ადგილები ამოიწურა"})</option>`}).join("");c.disabled=false};
+ $("#c").onchange=()=>$("#go").disabled=!$("#c").value;
+ $("#go").onclick=async()=>{const x=cs.find(c=>c.id==$("#c").value);
+  if(!confirm(`დაადასტურეთ რეგისტრაცია:\n${x.name}\n${x.address}\n${fmt(x.examAt)}`))return;
+  $("#go").disabled=true;try{await call("registerForOlympiad")({centerId:x.id});msg("რეგისტრაცია წარმატებით დასრულდა",1);show((await getDoc(doc(db,"applications",u.uid))).data())}catch(e){msg(e.message);$("#go").disabled=false}};
+});
+function show(a){$("#app").innerHTML=`<p class="ok"><b>სტატუსი: ${esc(a.status)}</b></p><p>რეგიონი: ${esc(a.regionName)}<br>ცენტრი: ${esc(a.centerName)}<br>თარიღი და დრო: ${fmt(a.examAt)}<br>რეგისტრაციის თარიღი: ${fmt(a.createdAt)}</p>`}
+</script></body></html>
